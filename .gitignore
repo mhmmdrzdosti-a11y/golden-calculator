@@ -3,3 +3,5 @@ android/.gradle/
 android/app/build/
 
 *.jks
+
+android/keystore.properties
