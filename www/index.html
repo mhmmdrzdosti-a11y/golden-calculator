@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>ماشین حساب طلایی</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#111;color:white;font-family:tahoma;
+ min-height:100vh;display:flex;justify-content:center;
+ align-items:center;padding:18px
+}
+.app{width:100%;max-width:390px}
+h1{text-align:center;color:#e5b83f;font-size:25px}
+.screen{
+ background:#202020;border:1px solid #9c7924;border-radius:18px;
+ padding:20px;margin-bottom:15px;min-height:120px;
+ display:flex;flex-direction:column;justify-content:end;
+ overflow:hidden
+}
+#expression{font-size:20px;color:#aaa;direction:ltr;text-align:left;min-height:30px}
+#result{font-size:34px;color:#f5ca55;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{
+ height:65px;border:0;border-radius:15px;background:#292929;
+ color:white;font-size:23px;font-weight:bold
+}
+button:active{transform:scale(.94);background:#555}
+.gold{background:#bd912d;color:#171717}
+.operator{background:#49402b;color:#f4c84f}
+.equal{background:#e5b83f;color:#111;grid-column:span 2}
+.wide{grid-column:span 2}
+.history{
+ margin-top:18px;background:#202020;border-radius:14px;
+ padding:12px;color:#ddd
+}
+#historyList{font-size:13px;max-height:120px;overflow:auto}
+small{color:#999}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>👑 ماشین حساب طلایی</h1>
+<div class="screen">
+ <div id="expression" dir="ltr"></div>
+ <div id="result" dir="ltr">۰</div>
+</div>
+<div class="keys" dir="rtl">
+<button class="gold" onclick="clearAll()">AC</button>
+<button class="gold" onclick="backspace()">⌫</button>
+<button class="operator" dir="ltr" onclick="add(')')">)</button>
+<button class="operator" dir="ltr" onclick="add('(')">(</button>
+
+<button onclick="add('7')">۷</button>
+<button onclick="add('8')">۸</button>
+<button onclick="add('9')">۹</button>
+<button class="operator" onclick="add('÷')">÷</button>
+
+<button onclick="add('4')">۴</button>
+<button onclick="add('5')">۵</button>
+<button onclick="add('6')">۶</button>
+<button class="operator" onclick="add('×')">×</button>
+
+<button onclick="add('1')">۱</button>
+<button onclick="add('2')">۲</button>
+<button onclick="add('3')">۳</button>
+<button class="operator" onclick="add('-')">−</button>
+
+<button onclick="add('0')">۰</button>
+<button onclick="add('.')">.</button>
+<button class="operator" onclick="add('√')">√</button>
+<button class="operator" onclick="add('+')">+</button>
+<button class="equal" onclick="calculate()">=</button>
+</div>
+<div class="history">
+<strong>📜 تاریخچه محاسبات</strong>
+<div id="historyList"><small>هنوز محاسبه‌ای انجام نشده است.</small></div>
+</div>
+</div>
+<script>
+let expression="";
+const $=id=>document.getElementById(id);
+
+function add(value){
+ expression+=value;
+ $("expression").textContent=expression;
+ $("result").textContent="…";
+}
+function clearAll(){
+ expression="";
+ $("expression").textContent="";
+ $("result").textContent="۰";
+}
+function backspace(){
+ expression=expression.slice(0,-1);
+ $("expression").textContent=expression;
+ $("result").textContent="۰";
+}
+function calculate(){
+ if(!expression.trim())return;
+ try{
+  let tokens=expression.replace(/×/g,"*").replace(/÷/g,"/").replace(/√/g,"sqrt");
+  if(!/^[0-9+\-*/().\ssqrt]+$/.test(tokens))throw Error();
+  tokens=tokens.match(/sqrt|[0-9]+(?:\.[0-9]+)?|[()+\-*/]/g)||[];
+  let pos=0;
+  function primary(){
+   let t=tokens[pos++];
+   if(t==="sqrt"){
+    let v=primary();
+    if(v<0)throw Error();
+    return Math.sqrt(v);
+   }
+   if(t==="("){
+    let v=addExpr();
+    if(tokens[pos++]!==")")throw Error();
+    return v;
+   }
+   if(t==="-" )return -primary();
+   if(t==="+")return primary();
+   if(!t||!/^(\d+\.?\d*|\.\d+)$/.test(t))throw Error();
+   return Number(t);
+  }
+  function mul(){
+   let v=primary();
+   while(tokens[pos]==="*"||tokens[pos]==="/"){
+    let op=tokens[pos++], b=primary();
+    if(op==="/"&&b===0)throw Error("تقسیم بر صفر مجاز نیست");
+    v=op==="*"?v*b:v/b;
+   }
+   return v;
+  }
+  function addExpr(){
+   let v=mul();
+   while(tokens[pos]==="+"||tokens[pos]==="-"){
+    let op=tokens[pos++],b=mul();
+    v=op==="+"?v+b:v-b;
+   }
+   return v;
+  }
+  let result=addExpr();
+  if(pos!==tokens.length||!Number.isFinite(result))throw Error();
+  result=Number(result.toPrecision(12));
+  $("result").textContent=String(result);
+  $("historyList").innerHTML="<div>"+expression+" = "+result+"</div>"+$("historyList").innerHTML;
+  expression=String(result);
+ }catch(e){
+  $("result").textContent=e.message==="تقسیم بر صفر مجاز نیست"?"تقسیم بر صفر!":"عبارت نامعتبر";
+ }
+}
+</script>
+</body>
+</html>
